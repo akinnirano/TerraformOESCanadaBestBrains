@@ -65,6 +65,21 @@ function normalizeLoginUsername(username: string): string {
   return digits || cleaned;
 }
 
+export type BillingPlan = {
+  plan: Subscription["plan"];
+  label: string;
+  amount_cents: number;
+  currency: string;
+  interval: string;
+};
+
+export type BillingConfig = {
+  enabled: boolean;
+  publishable_key?: string | null;
+  currency: string;
+  plans: BillingPlan[];
+};
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     headers: { "Content-Type": "application/json", ...options?.headers },
@@ -152,8 +167,43 @@ export function getAdminUsers(session: AuthSession): Promise<User[]> {
   });
 }
 
-export function getQuestion(level: number, subject: string): Promise<Question> {
-  return request<Question>(`/question/${level}/${encodeURIComponent(subject)}`);
+export function getQuestion(level: number, subject: string, session?: AuthSession | null): Promise<Question> {
+  const headers: Record<string, string> = {};
+  if (session?.user.id) {
+    headers["X-User-Id"] = session.user.id;
+  }
+  return request<Question>(`/question/${level}/${encodeURIComponent(subject)}`, { headers });
+}
+
+export function getBillingConfig(): Promise<BillingConfig> {
+  return request<BillingConfig>("/billing/config");
+}
+
+export function getMySubscription(session: AuthSession): Promise<Subscription | null> {
+  return request<Subscription | null>("/billing/subscription", {
+    headers: {
+      "X-User-Id": session.user.id,
+    },
+  });
+}
+
+export function createCheckoutSession(
+  session: AuthSession,
+  plan: Subscription["plan"],
+  successUrl: string,
+  cancelUrl: string,
+): Promise<{ checkout_url: string; session_id: string }> {
+  return request<{ checkout_url: string; session_id: string }>("/billing/checkout", {
+    method: "POST",
+    headers: {
+      "X-User-Id": session.user.id,
+    },
+    body: JSON.stringify({
+      plan,
+      success_url: successUrl,
+      cancel_url: cancelUrl,
+    }),
+  });
 }
 
 export function validateAnswer(state: GameState, question: Question, answer: string) {

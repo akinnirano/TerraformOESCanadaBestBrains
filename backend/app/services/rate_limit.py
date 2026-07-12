@@ -11,7 +11,7 @@ settings = get_settings()
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
-        if request.url.path in {"/health", "/docs", "/openapi.json"}:
+        if request.url.path in {"/health", "/docs", "/openapi.json"} or request.url.path.endswith("/billing/webhook"):
             return await call_next(request)
 
         user_id = request.headers.get("x-user-id")

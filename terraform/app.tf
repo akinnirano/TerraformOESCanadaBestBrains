@@ -74,6 +74,33 @@ resource "kubernetes_deployment_v1" "backend" {
             }
           }
           env {
+            name = "STRIPE_SECRET_KEY"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.oes_secrets.metadata[0].name
+                key  = "STRIPE_SECRET_KEY"
+              }
+            }
+          }
+          env {
+            name = "STRIPE_PUBLISHABLE_KEY"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.oes_secrets.metadata[0].name
+                key  = "STRIPE_PUBLISHABLE_KEY"
+              }
+            }
+          }
+          env {
+            name = "STRIPE_WEBHOOK_SECRET"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.oes_secrets.metadata[0].name
+                key  = "STRIPE_WEBHOOK_SECRET"
+              }
+            }
+          }
+          env {
             name = "QDRANT_URL"
             value_from {
               config_map_key_ref {
@@ -96,6 +123,9 @@ resource "kubernetes_deployment_v1" "backend" {
               CACHE_TTL_SECONDS          = "CACHE_TTL_SECONDS"
               RATE_LIMIT_REQUESTS        = "RATE_LIMIT_REQUESTS"
               RATE_LIMIT_WINDOW_SECONDS  = "RATE_LIMIT_WINDOW_SECONDS"
+              STRIPE_CURRENCY            = "STRIPE_CURRENCY"
+              STRIPE_SUCCESS_URL         = "STRIPE_SUCCESS_URL"
+              STRIPE_CANCEL_URL          = "STRIPE_CANCEL_URL"
             }
             content {
               name = env.key

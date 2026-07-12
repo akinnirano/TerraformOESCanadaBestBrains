@@ -22,6 +22,9 @@ resource "kubernetes_config_map_v1" "oes_config" {
     RATE_LIMIT_WINDOW_SECONDS   = "60"
     UNITY_WEBGL_URL             = var.ingress_mode == "path_prefix" ? "${var.ingress_path_prefix}/unity/index.html" : "/unity/index.html"
     VITE_API_URL                = local.vite_api_url
+    STRIPE_CURRENCY             = var.stripe_currency
+    STRIPE_SUCCESS_URL          = local.stripe_success_url
+    STRIPE_CANCEL_URL           = local.stripe_cancel_url
   }
 }
 
@@ -40,5 +43,8 @@ resource "kubernetes_secret_v1" "oes_secrets" {
     NEO4J_PASSWORD      = base64encode(var.neo4j_password)
     NEO4J_AUTH          = base64encode("neo4j/${var.neo4j_password}")
     ANTHROPIC_API_KEY   = base64encode(var.anthropic_api_key)
+    STRIPE_SECRET_KEY       = base64encode(var.stripe_secret_key)
+    STRIPE_PUBLISHABLE_KEY  = base64encode(var.stripe_publishable_key)
+    STRIPE_WEBHOOK_SECRET   = base64encode(var.stripe_webhook_secret)
   }
 }

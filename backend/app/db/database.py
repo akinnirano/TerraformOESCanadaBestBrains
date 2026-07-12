@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
@@ -34,3 +34,20 @@ def init_db() -> None:
     from app.models.user import Subscription, User  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    _ensure_subscription_stripe_columns()
+
+
+def _ensure_subscription_stripe_columns() -> None:
+    inspector = inspect(engine)
+    if "subscriptions" not in inspector.get_table_names():
+        return
+    existing = {column["name"] for column in inspector.get_columns("subscriptions")}
+    additions = {
+        "stripe_customer_id": "VARCHAR(255) NULL",
+        "stripe_checkout_session_id": "VARCHAR(255) NULL",
+        "stripe_subscription_id": "VARCHAR(255) NULL",
+    }
+    with engine.begin() as connection:
+        for column_name, column_type in additions.items():
+            if column_name not in existing:
+                connection.execute(text(f"ALTER TABLE subscriptions ADD COLUMN {column_name} {column_type}"))

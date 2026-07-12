@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = 8.0
     qdrant_url: str | None = None
     unity_webgl_url: str = "/unity/index.html"
+    stripe_secret_key: str | None = None
+    stripe_publishable_key: str | None = None
+    stripe_webhook_secret: str | None = None
+    stripe_currency: str = "cad"
+    stripe_success_url: str | None = None
+    stripe_cancel_url: str | None = None
     platform_name: str = "OESCanada Education Forest Metaverse"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")

@@ -70,6 +70,9 @@ The secret must be the full YAML (starts with `apiVersion: v1`, includes `cluste
 | `NEO4J_PASSWORD` | **Yes** | Neo4j container |
 | `GHCR_PAT` | **Yes** | PAT with `read:packages` so k3s pulls GHCR images |
 | `ANTHROPIC_API_KEY` | Recommended | Claude AI in backend container |
+| `STRIPE_SECRET_KEY` | **Yes** (payments) | Stripe secret key for checkout |
+| `STRIPE_PUBLISHABLE_KEY` | **Yes** (payments) | Stripe publishable key for frontend billing config |
+| `STRIPE_WEBHOOK_SECRET` | **Yes** (payments) | Stripe webhook signing secret |
 
 `GITHUB_TOKEN` is automatic — used to build and push images to GHCR.
 
@@ -108,6 +111,24 @@ For testing without DNS, add to `/etc/hosts` on your machine:
 | `redis` | `redis:7-alpine` |
 | `neo4j` | `neo4j:5` |
 | `qdrant` | `qdrant/qdrant:v1.12.5` |
+
+## Stripe payments
+
+Students subscribe via Stripe Checkout when premium features are required.
+
+1. Add `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, and `STRIPE_WEBHOOK_SECRET` to GitHub secrets
+2. In Stripe Dashboard → Webhooks, add:
+
+```text
+https://oescanada.hremsoftconsulting.ca/api/v1/billing/webhook
+```
+
+3. Enable events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`
+
+| Plan | Price |
+|------|-------|
+| `school` | $9.99 CAD / month |
+| `premium` | $19.99 CAD / month |
 
 ## Trigger a deployment
 
