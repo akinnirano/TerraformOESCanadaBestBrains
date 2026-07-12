@@ -19,7 +19,6 @@ env:
   FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/oescanada-frontend
   TF_WORKING_DIR: terraform
   KUBE_NAMESPACE: oes
-  KUBECONFIG_PATH: /home/runner/.kube/config
 
 jobs:
   build-containers:
@@ -60,6 +59,8 @@ jobs:
     name: Deploy containers to k3s (oes namespace)
     needs: build-containers
     runs-on: ubuntu-latest
+    env:
+      KUBECONFIG: /home/runner/.kube/config
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -70,10 +71,33 @@ jobs:
           version: v1.31.0
 
       - name: Configure kubeconfig
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
         run: |
-          mkdir -p "$(dirname "${KUBECONFIG_PATH}")"
-          printf '%s' "${{ secrets.KUBECONFIG }}" > "${KUBECONFIG_PATH}"
-          chmod 600 "${KUBECONFIG_PATH}"
+          if [ -z "${KUBECONFIG_CONTENT}" ]; then
+            echo "::error::KUBECONFIG secret is missing or empty."
+            echo "Add your k3s kubeconfig at: Settings → Secrets and variables → Actions → KUBECONFIG"
+            echo "See docs/github-secrets-containers.md"
+            exit 1
+          fi
+
+          mkdir -p "$(dirname "${KUBECONFIG}")"
+          printf '%s' "${KUBECONFIG_CONTENT}" > "${KUBECONFIG}"
+          chmod 600 "${KUBECONFIG}"
+
+          if ! grep -q '^[[:space:]]*server:' "${KUBECONFIG}"; then
+            echo "::error::KUBECONFIG does not contain a Kubernetes API server URL."
+            exit 1
+          fi
+
+          if grep -q '127.0.0.1\|localhost:8080' "${KUBECONFIG}"; then
+            echo "::error::KUBECONFIG still points to localhost."
+            echo "Replace 127.0.0.1 with your EC2 public IP before saving the secret."
+            exit 1
+          fi
+
+          echo "Kubernetes API server:"
+          grep 'server:' "${KUBECONFIG}" | head -1
           kubectl cluster-info
 
       - name: Create GHCR pull secret in cluster
@@ -98,7 +122,7 @@ jobs:
       - name: Terraform apply
         working-directory: ${{ env.TF_WORKING_DIR }}
         env:
-          TF_VAR_kubeconfig_path: ${{ env.KUBECONFIG_PATH }}
+          TF_VAR_kubeconfig_path: ${{ env.KUBECONFIG }}
           TF_VAR_namespace: ${{ env.KUBE_NAMESPACE }}
           TF_VAR_backend_image: ${{ env.BACKEND_IMAGE }}:${{ github.sha }}
           TF_VAR_frontend_image: ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
@@ -115,8 +139,6 @@ jobs:
         run: terraform apply -auto-approve -input=false
 
       - name: Wait for container rollout
-        env:
-          KUBECONFIG: ${{ env.KUBECONFIG_PATH }}
         run: |
           kubectl -n "${{ env.KUBE_NAMESPACE }}" rollout status deployment/backend --timeout=300s
           kubectl -n "${{ env.KUBE_NAMESPACE }}" rollout status deployment/frontend --timeout=300s
