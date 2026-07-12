@@ -67,7 +67,7 @@ export TF_VAR_neo4j_password="strong-password"
 
 | Mode | When to use | Example |
 |------|-------------|---------|
-| **subdomain** (recommended) | Existing app uses main domain | `forest.oes.example.com` → OES game |
+| **subdomain** (recommended) | Existing app uses main domain | `oescanada.hremsoftconsulting.ca` → OES game |
 | **path_prefix** | Same hostname required | `oes.example.com/oes` → OES game |
 
 Point DNS (or `/etc/hosts`) for the new host to the same EC2 IP.
@@ -85,7 +85,7 @@ Verify:
 ```bash
 kubectl -n oes get pods
 kubectl -n oes get ingress
-curl http://forest.oes.example.com/health
+curl http://oescanada.hremsoftconsulting.ca/health
 ```
 
 Bootstrap Neo4j semantic graph:

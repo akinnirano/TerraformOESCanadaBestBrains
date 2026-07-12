@@ -29,7 +29,7 @@ On EC2, ensure k3s trusts your public IP (replace with your EC2 public IP):
 write-kubeconfig-mode: "0644"
 tls-san:
   - "<EC2_PUBLIC_IP>"
-  - "forest.oes.example.com"
+  - "oescanada.hremsoftconsulting.ca"
 ```
 
 Then restart k3s:
@@ -84,7 +84,7 @@ Paste the full file into GitHub → **Settings → Secrets and variables → Act
 | Variable | Example | Purpose |
 |----------|---------|---------|
 | `EC2_PUBLIC_IP` | `203.0.113.10` | CORS and output hints |
-| `INGRESS_HOST` | `forest.oes.example.com` | Hostname for ingress (must point DNS → EC2 IP) |
+| `INGRESS_HOST` | `oescanada.hremsoftconsulting.ca` | Hostname for ingress (must point DNS → EC2 IP) |
 
 ### 6. DNS
 
@@ -93,7 +93,7 @@ Point `INGRESS_HOST` (A record) to your EC2 public IP.
 For testing without DNS, add to `/etc/hosts` on your machine:
 
 ```text
-203.0.113.10  forest.oes.example.com
+203.0.113.10  oescanada.hremsoftconsulting.ca
 ```
 
 ## What gets deployed

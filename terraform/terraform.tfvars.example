@@ -25,14 +25,14 @@ ingress_class_name = "traefik"
 
 # Recommended: subdomain so this app does not conflict with the existing application
 ingress_mode = "subdomain"
-ingress_host = "forest.oes.example.com"
+ingress_host = "oescanada.hremsoftconsulting.ca"
 
 # Alternative: share the same host as the existing app
 # ingress_mode        = "path_prefix"
 # ingress_host        = "oes.example.com"
 # ingress_path_prefix = "/oes"
 
-cors_origins = "[\"https://forest.oes.example.com\",\"http://forest.oes.example.com\"]"
+cors_origins = "[\"https://oescanada.hremsoftconsulting.ca\",\"http://oescanada.hremsoftconsulting.ca\"]"
 
 # Set via environment instead of committing:
 # export TF_VAR_anthropic_api_key="sk-..."
