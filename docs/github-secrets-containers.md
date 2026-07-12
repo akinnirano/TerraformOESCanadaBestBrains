@@ -56,7 +56,9 @@ Edit the output:
 - Replace every `127.0.0.1` with `<EC2_PUBLIC_IP>`
 - Keep `https://<EC2_PUBLIC_IP>:6443` as the server URL
 
-Paste the full file into GitHub → **Settings → Secrets and variables → Actions → New repository secret** → name: `KUBECONFIG`
+Paste the **entire file** into GitHub → **Settings → Secrets and variables → Actions → New repository secret** → name: `KUBECONFIG`
+
+The secret must be the full YAML (starts with `apiVersion: v1`, includes `clusters`, `contexts`, `users`). If the secret is empty, the workflow fails with `connection refused` on `localhost:8080`.
 
 ### 4. GitHub secrets
 
@@ -127,7 +129,8 @@ curl -X POST http://<INGRESS_HOST>/api/v1/semantic/bootstrap
 
 | Problem | Fix |
 |---------|-----|
-| `connection refused` on 6443 | Open security group; add `tls-san` for EC2 IP; restart k3s |
+| `connection refused` on **localhost:8080** | **`KUBECONFIG` secret is missing or empty.** Add the full k3s kubeconfig file as a GitHub secret |
+| `connection refused` on **6443** | Open EC2 security group port 6443; add `tls-san` for EC2 IP; restart k3s |
 | `ImagePullBackOff` | Check `GHCR_PAT`; or make GHCR packages public |
 | CORS errors in browser | Confirm `INGRESS_HOST` variable matches the URL you open |
 | Workflow fails on first run | GHCR packages are created on first push — re-run the workflow |
