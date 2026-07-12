@@ -8,10 +8,11 @@ namespace          = "oes"
 # EC2 instance running k3s (other apps already deployed on this cluster)
 ec2_public_ip = "203.0.113.10"
 
-# Images loaded on the EC2 node (docker build + ctr import) or from your registry
-backend_image      = "oescanada-backend:latest"
-frontend_image     = "oescanada-frontend:latest"
-image_pull_policy  = "IfNotPresent"
+# Images loaded on the EC2 node (docker build + ctr import) or from GHCR via GitHub Actions
+backend_image      = "ghcr.io/akinnirano/oescanada-backend:latest"
+frontend_image     = "ghcr.io/akinnirano/oescanada-frontend:latest"
+image_pull_policy  = "Always"
+image_pull_secret_name = "ghcr-credentials"
 storage_class      = "local-path"
 
 # Keep replicas low on a shared single-node EC2

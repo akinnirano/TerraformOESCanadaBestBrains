@@ -26,6 +26,12 @@ resource "kubernetes_deployment_v1" "backend" {
     template {
       metadata { labels = { app = "backend" } }
       spec {
+        dynamic "image_pull_secrets" {
+          for_each = var.image_pull_secret_name != "" ? [var.image_pull_secret_name] : []
+          content {
+            name = image_pull_secrets.value
+          }
+        }
         container {
           name              = "backend"
           image             = var.backend_image
@@ -162,6 +168,12 @@ resource "kubernetes_deployment_v1" "frontend" {
     template {
       metadata { labels = { app = "frontend" } }
       spec {
+        dynamic "image_pull_secrets" {
+          for_each = var.image_pull_secret_name != "" ? [var.image_pull_secret_name] : []
+          content {
+            name = image_pull_secrets.value
+          }
+        }
         container {
           name              = "frontend"
           image             = var.frontend_image

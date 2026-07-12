@@ -37,8 +37,14 @@ variable "frontend_image" {
 
 variable "image_pull_policy" {
   type        = string
-  description = "Image pull policy. Use IfNotPresent when loading images directly on the k3s node."
+  description = "Image pull policy. Use Always for registry-backed CI/CD containers."
   default     = "IfNotPresent"
+}
+
+variable "image_pull_secret_name" {
+  type        = string
+  description = "Optional imagePullSecret for private registry containers (e.g. ghcr-credentials)."
+  default     = ""
 }
 
 variable "storage_class" {

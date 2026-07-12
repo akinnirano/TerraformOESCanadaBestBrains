@@ -1,0 +1,123 @@
+name: Build and Deploy Containers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-oes-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/oescanada-backend
+  FRONTEND_IMAGE: ghcr.io/${{ github.repository_owner }}/oescanada-frontend
+  TF_WORKING_DIR: terraform
+  KUBE_NAMESPACE: oes
+  KUBECONFIG_PATH: /home/runner/.kube/config
+
+jobs:
+  build-containers:
+    name: Build and push container images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend container
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ env.BACKEND_IMAGE }}:latest
+            ${{ env.BACKEND_IMAGE }}:${{ github.sha }}
+
+      - name: Build and push frontend container
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          build-args: |
+            VITE_API_URL=/api/v1
+          tags: |
+            ${{ env.FRONTEND_IMAGE }}:latest
+            ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
+
+  deploy-k3s:
+    name: Deploy containers to k3s (oes namespace)
+    needs: build-containers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.0
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p "$(dirname "${KUBECONFIG_PATH}")"
+          printf '%s' "${{ secrets.KUBECONFIG }}" > "${KUBECONFIG_PATH}"
+          chmod 600 "${KUBECONFIG_PATH}"
+          kubectl cluster-info
+
+      - name: Create GHCR pull secret in cluster
+        run: |
+          kubectl create namespace "${{ env.KUBE_NAMESPACE }}" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret docker-registry ghcr-credentials \
+            --namespace="${{ env.KUBE_NAMESPACE }}" \
+            --docker-server=ghcr.io \
+            --docker-username="${{ github.repository_owner }}" \
+            --docker-password="${{ secrets.GHCR_PAT }}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Terraform init
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: terraform init -input=false
+
+      - name: Terraform apply
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        env:
+          TF_VAR_kubeconfig_path: ${{ env.KUBECONFIG_PATH }}
+          TF_VAR_namespace: ${{ env.KUBE_NAMESPACE }}
+          TF_VAR_backend_image: ${{ env.BACKEND_IMAGE }}:${{ github.sha }}
+          TF_VAR_frontend_image: ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
+          TF_VAR_image_pull_policy: Always
+          TF_VAR_image_pull_secret_name: ghcr-credentials
+          TF_VAR_ec2_public_ip: ${{ vars.EC2_PUBLIC_IP }}
+          TF_VAR_ingress_host: ${{ vars.INGRESS_HOST }}
+          TF_VAR_ingress_mode: subdomain
+          TF_VAR_cors_origins: ${{ format('["https://{0}","http://{0}"]', vars.INGRESS_HOST) }}
+          TF_VAR_anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          TF_VAR_mysql_password: ${{ secrets.MYSQL_PASSWORD }}
+          TF_VAR_mysql_root_password: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+          TF_VAR_neo4j_password: ${{ secrets.NEO4J_PASSWORD }}
+        run: terraform apply -auto-approve -input=false
+
+      - name: Wait for container rollout
+        env:
+          KUBECONFIG: ${{ env.KUBECONFIG_PATH }}
+        run: |
+          kubectl -n "${{ env.KUBE_NAMESPACE }}" rollout status deployment/backend --timeout=300s
+          kubectl -n "${{ env.KUBE_NAMESPACE }}" rollout status deployment/frontend --timeout=300s
+          kubectl -n "${{ env.KUBE_NAMESPACE }}" get pods,svc,ingress

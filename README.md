@@ -196,3 +196,22 @@ terraform apply
 ```
 
 See [terraform/README.md](terraform/README.md) for kubeconfig setup, image loading, and subdomain vs path-prefix ingress options.
+
+## Container auto-deploy (GitHub Actions → EC2 k3s → Terraform)
+
+Push to `main` to build containers, push to GHCR, and run `terraform apply` on your EC2 k3s cluster (`oes` namespace).
+
+**One-time setup:** configure GitHub secrets/variables and expose k3s API port 6443 — see [docs/github-secrets-containers.md](docs/github-secrets-containers.md).
+
+| Secret | Purpose |
+|--------|---------|
+| `KUBECONFIG` | k3s cluster access from GitHub Actions |
+| `MYSQL_PASSWORD` / `MYSQL_ROOT_PASSWORD` | Database containers |
+| `NEO4J_PASSWORD` | Neo4j container |
+| `GHCR_PAT` | Pull private images on k3s |
+| `ANTHROPIC_API_KEY` | Claude AI in backend container |
+
+| Variable | Purpose |
+|----------|---------|
+| `EC2_PUBLIC_IP` | EC2 public IP |
+| `INGRESS_HOST` | Hostname (DNS → EC2) for the game |
