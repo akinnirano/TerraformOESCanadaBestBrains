@@ -90,7 +90,7 @@ variable "ingress_mode" {
 variable "ingress_host" {
   type        = string
   description = "Ingress host. For subdomain mode use forest.yourdomain.com. For path_prefix use the same host as the existing app."
-  default     = "forest.oes.local"
+  default     = "oescanada.hremsoftconsulting.ca"
 }
 
 variable "ingress_path_prefix" {

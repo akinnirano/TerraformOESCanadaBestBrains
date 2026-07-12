@@ -214,4 +214,4 @@ Push to `main` to build containers, push to GHCR, and run `terraform apply` on y
 | Variable | Purpose |
 |----------|---------|
 | `EC2_PUBLIC_IP` | EC2 public IP |
-| `INGRESS_HOST` | Hostname (DNS → EC2) for the game |
+| `INGRESS_HOST` | `oescanada.hremsoftconsulting.ca` |
