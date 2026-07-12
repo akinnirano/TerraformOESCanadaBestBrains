@@ -12,6 +12,8 @@ locals {
     "localhost:8080",
     "${var.ec2_public_ip}"
   ) : var.cors_origins
+  stripe_success_url = var.ingress_mode == "path_prefix" ? "https://${var.ingress_host}${var.ingress_path_prefix}/?payment=success" : "https://${var.ingress_host}/?payment=success"
+  stripe_cancel_url  = var.ingress_mode == "path_prefix" ? "https://${var.ingress_host}${var.ingress_path_prefix}/?payment=cancelled" : "https://${var.ingress_host}/?payment=cancelled"
 }
 
 resource "kubernetes_namespace_v1" "oes" {

@@ -140,6 +140,32 @@ variable "anthropic_api_key" {
   default   = ""
 }
 
+variable "stripe_secret_key" {
+  type        = string
+  sensitive   = true
+  description = "Stripe secret key for subscription checkout."
+  default     = ""
+}
+
+variable "stripe_publishable_key" {
+  type        = string
+  sensitive   = true
+  description = "Stripe publishable key exposed to the frontend billing config."
+  default     = ""
+}
+
+variable "stripe_webhook_secret" {
+  type        = string
+  sensitive   = true
+  description = "Stripe webhook signing secret for /api/v1/billing/webhook."
+  default     = ""
+}
+
+variable "stripe_currency" {
+  type    = string
+  default = "cad"
+}
+
 variable "mysql_storage_gi" {
   type    = number
   default = 10

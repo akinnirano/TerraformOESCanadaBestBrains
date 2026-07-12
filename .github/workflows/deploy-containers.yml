@@ -133,6 +133,9 @@ jobs:
           TF_VAR_ingress_mode: subdomain
           TF_VAR_cors_origins: ${{ format('["https://{0}","http://{0}"]', vars.INGRESS_HOST) }}
           TF_VAR_anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          TF_VAR_stripe_secret_key: ${{ secrets.STRIPE_SECRET_KEY }}
+          TF_VAR_stripe_publishable_key: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+          TF_VAR_stripe_webhook_secret: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           TF_VAR_mysql_password: ${{ secrets.MYSQL_PASSWORD }}
           TF_VAR_mysql_root_password: ${{ secrets.MYSQL_ROOT_PASSWORD }}
           TF_VAR_neo4j_password: ${{ secrets.NEO4J_PASSWORD }}

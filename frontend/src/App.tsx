@@ -18,14 +18,19 @@ import {
 } from "lucide-react";
 import {
   AuthSession,
+  BillingConfig,
   GameState,
   LeaderboardRow,
   Question,
+  Subscription,
   User,
   activateShield,
   boardBoat,
+  createCheckoutSession,
   getAdminUsers,
+  getBillingConfig,
   getLeaderboard,
+  getMySubscription,
   getQuestion,
   login,
   registerAndLogin,
@@ -82,8 +87,19 @@ const route = [
   { level: 10, subject: "Science", title: "XR Hill", challenge: "Animal shield protects the final climb" },
 ];
 
+function subscriptionActive(subscription?: Subscription | null) {
+  return subscription?.status === "active" || subscription?.status === "trial";
+}
+
+function formatPlanPrice(amountCents: number, currency: string) {
+  return new Intl.NumberFormat("en-CA", { style: "currency", currency: currency.toUpperCase() }).format(amountCents / 100);
+}
+
 function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [billingConfig, setBillingConfig] = useState<BillingConfig | null>(null);
+  const [paywallMessage, setPaywallMessage] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
   const [name, setName] = useState("OES Explorer");
   const [groupId, setGroupId] = useState("Maple Team");
@@ -280,6 +296,58 @@ function App() {
     getLeaderboard().then(setLeaderboard).catch(() => setLeaderboard([]));
   }, [game?.score]);
 
+  useEffect(() => {
+    getBillingConfig().then(setBillingConfig).catch(() => setBillingConfig(null));
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("payment") !== "success") return;
+    getMySubscription(session)
+      .then((subscription) => {
+        if (subscription) {
+          setSession({ ...session, subscription });
+          setMessage("Payment successful. Your subscription is now active.");
+          setPaywallMessage("");
+        }
+      })
+      .catch(() => undefined);
+    window.history.replaceState({}, "", window.location.pathname);
+  }, [session]);
+
+  function handleSubscriptionError(error: unknown) {
+    const message = error instanceof Error ? error.message : "Subscription required";
+    if (message.toLowerCase().includes("subscription")) {
+      setPaywallMessage(message);
+      return true;
+    }
+    return false;
+  }
+
+  async function handleCheckout(plan: Subscription["plan"]) {
+    if (!session || !billingConfig?.enabled) {
+      setPaywallMessage("Stripe payments are not configured yet. Contact your administrator.");
+      return;
+    }
+    setCheckoutLoading(true);
+    try {
+      const origin = window.location.origin;
+      const checkout = await createCheckoutSession(
+        session,
+        plan,
+        `${origin}/?payment=success`,
+        `${origin}/?payment=cancelled`,
+      );
+      window.location.href = checkout.checkout_url;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not start checkout";
+      setPaywallMessage(message);
+    } finally {
+      setCheckoutLoading(false);
+    }
+  }
+
   if (!session) {
     return <LoginScreen onLogin={setSession} showRegister={showRegister} setShowRegister={setShowRegister} />;
   }
@@ -294,15 +362,23 @@ function App() {
     setGame({ ...state, position: startPos });
     setDisplayPos({ x: startPos.x, y: startPos.y });
     displayPosRef.current = { x: startPos.x, y: startPos.y };
-    const nextQuestion = await getQuestion(state.level, currentStage.subject);
+    const nextQuestion = await getQuestion(state.level, currentStage.subject, session);
     setQuestion(nextQuestion);
     setMessage("Your team has entered the OESCanada Education Forest.");
   }
 
   async function loadChallenge(stage = currentStage) {
-    const nextQuestion = await getQuestion(stage.level, stage.subject);
-    setQuestion(nextQuestion);
-    setSelected("");
+    try {
+      const nextQuestion = await getQuestion(stage.level, stage.subject, session);
+      setQuestion(nextQuestion);
+      setSelected("");
+      setPaywallMessage("");
+    } catch (error) {
+      if (!handleSubscriptionError(error)) {
+        const message = error instanceof Error ? error.message : "Could not load question";
+        setMessage(message);
+      }
+    }
   }
 
   async function submitAnswer() {
@@ -365,20 +441,36 @@ function App() {
 
   async function handleCarpet() {
     if (!game) return;
-    const updated = await unlockCarpet(game);
-    const next = { ...updated, position: trailPosition(updated) };
-    setGame(next);
-    syncPositionFromGame(next);
-    setMessage("Flying carpet unlocked. Your movement speed has increased.");
+    try {
+      const updated = await unlockCarpet(game);
+      const next = { ...updated, position: trailPosition(updated) };
+      setGame(next);
+      syncPositionFromGame(next);
+      setMessage("Flying carpet unlocked. Your movement speed has increased.");
+      setPaywallMessage("");
+    } catch (error) {
+      if (!handleSubscriptionError(error)) {
+        const message = error instanceof Error ? error.message : "Could not unlock flying carpet";
+        setMessage(message);
+      }
+    }
   }
 
   async function handleShield() {
     if (!game) return;
-    const updated = await activateShield(game);
-    const next = { ...updated, position: trailPosition(updated) };
-    setGame(next);
-    syncPositionFromGame(next);
-    setMessage("Animal shield activated. The final hill is safer.");
+    try {
+      const updated = await activateShield(game);
+      const next = { ...updated, position: trailPosition(updated) };
+      setGame(next);
+      syncPositionFromGame(next);
+      setMessage("Animal shield activated. The final hill is safer.");
+      setPaywallMessage("");
+    } catch (error) {
+      if (!handleSubscriptionError(error)) {
+        const message = error instanceof Error ? error.message : "Could not activate animal shield";
+        setMessage(message);
+      }
+    }
   }
 
   const gameplayCameraStyle = game
@@ -515,6 +607,13 @@ function App() {
 
         <aside className="hud">
           <h2>{game?.stage ?? "Mission Control"}</h2>
+          <SubscriptionPanel
+            session={session}
+            billingConfig={billingConfig}
+            paywallMessage={paywallMessage}
+            checkoutLoading={checkoutLoading}
+            onCheckout={handleCheckout}
+          />
           <div className="stat-row"><span>Score</span><strong>{game?.score ?? 0}</strong></div>
           <div className="stat-row"><span>Speed</span><strong>{game?.speed ?? 1}x</strong></div>
           <div className="stat-row"><span>Level</span><strong>{game?.level ?? 4}</strong></div>
@@ -568,6 +667,57 @@ function App() {
 }
 
 export default App;
+
+function SubscriptionPanel({
+  session,
+  billingConfig,
+  paywallMessage,
+  checkoutLoading,
+  onCheckout,
+}: {
+  session: AuthSession;
+  billingConfig: BillingConfig | null;
+  paywallMessage: string;
+  checkoutLoading: boolean;
+  onCheckout: (plan: Subscription["plan"]) => void;
+}) {
+  const active = subscriptionActive(session.subscription);
+  const plans = billingConfig?.plans ?? [];
+
+  return (
+    <div className={`subscription-panel ${paywallMessage ? "subscription-panel-alert" : ""}`}>
+      <div className="subscription-head">
+        <CreditCard size={16} />
+        <strong>{active ? "Subscription active" : "Subscribe to unlock premium levels"}</strong>
+      </div>
+      {session.subscription ? (
+        <p className="subscription-copy">
+          Plan: <b>{session.subscription.plan}</b> · Status: <b>{session.subscription.status}</b>
+        </p>
+      ) : (
+        <p className="subscription-copy">Pay with Stripe to unlock level 8+, flying carpet, and animal shield.</p>
+      )}
+      {paywallMessage && <p className="subscription-alert">{paywallMessage}</p>}
+      {!active && billingConfig?.enabled && plans.length > 0 && (
+        <div className="subscription-actions">
+          {plans.map((plan) => (
+            <button
+              key={plan.plan}
+              type="button"
+              disabled={checkoutLoading}
+              onClick={() => onCheckout(plan.plan)}
+            >
+              Pay {formatPlanPrice(plan.amount_cents, plan.currency)} / {plan.interval}
+            </button>
+          ))}
+        </div>
+      )}
+      {!active && billingConfig && !billingConfig.enabled && (
+        <p className="subscription-copy">Payments are not configured. Set STRIPE_SECRET_KEY on the backend.</p>
+      )}
+    </div>
+  );
+}
 
 function LoginScreen({
   onLogin,

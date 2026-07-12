@@ -829,6 +829,59 @@ h1 {
   background: rgba(255, 255, 255, 0.08);
 }
 
+.subscription-panel {
+  margin: 0 0 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(126, 247, 191, 0.18);
+}
+
+.subscription-panel-alert {
+  border-color: rgba(248, 205, 70, 0.55);
+  background: rgba(248, 205, 70, 0.08);
+}
+
+.subscription-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.subscription-copy,
+.subscription-alert {
+  margin: 0 0 10px;
+  color: #d7fff0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.subscription-alert {
+  color: #ffe08a;
+  font-weight: 700;
+}
+
+.subscription-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.subscription-actions button {
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #062019;
+  background: linear-gradient(135deg, #7ef7bf, #f8cd46);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.subscription-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .powerups,
 .xr-actions,
 .options {

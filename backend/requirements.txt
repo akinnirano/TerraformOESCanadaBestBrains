@@ -10,3 +10,4 @@ neo4j
 anthropic
 langgraph
 redis
+stripe

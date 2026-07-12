@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.billing_routes import router as billing_router
 from app.api.platform_routes import platform_router
 from app.api.routes import router
 from app.core.config import get_settings
@@ -28,6 +29,7 @@ app.add_middleware(
 app.add_middleware(RateLimitMiddleware)
 
 app.include_router(router, prefix=settings.api_prefix)
+app.include_router(billing_router, prefix=settings.api_prefix)
 app.include_router(platform_router, prefix=settings.api_prefix)
 
 

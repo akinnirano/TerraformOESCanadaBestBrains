@@ -130,6 +130,32 @@ curl -X POST http://localhost:8000/api/v1/admin/subscriptions \
   -d '{"user_id":"student-user-id","plan":"school","status":"active"}'
 ```
 
+## Stripe payments
+
+Students can pay online when premium content is required (level 8+, flying carpet, animal shield).
+
+Set in `.env` or GitHub secrets:
+
+```text
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_PUBLISHABLE_KEY=pk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
+API endpoints:
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/v1/billing/config` | Plans and publishable key |
+| `POST /api/v1/billing/checkout` | Start Stripe Checkout (`X-User-Id` header) |
+| `POST /api/v1/billing/webhook` | Stripe webhook (activate subscription) |
+
+Webhook URL in production:
+
+```text
+https://oescanada.hremsoftconsulting.ca/api/v1/billing/webhook
+```
+
 ## Rate Limiting, Cache, And CDN
 
 Redis is used for API rate limiting and short-lived cache. Tune it with:
@@ -210,6 +236,9 @@ Push to `main` to build containers, push to GHCR, and run `terraform apply` on y
 | `NEO4J_PASSWORD` | Neo4j container |
 | `GHCR_PAT` | Pull private images on k3s |
 | `ANTHROPIC_API_KEY` | Claude AI in backend container |
+| `STRIPE_SECRET_KEY` | Stripe subscription checkout |
+| `STRIPE_PUBLISHABLE_KEY` | Stripe key exposed to frontend |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook verification |
 
 | Variable | Purpose |
 |----------|---------|
