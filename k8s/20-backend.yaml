@@ -1,0 +1,128 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: oescanada
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: oescanada
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/your-org/oescanada-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: oescanada-secrets
+                  key: MYSQL_PASSWORD
+            - name: MYSQL_URL
+              value: mysql+pymysql://oes:$(MYSQL_PASSWORD)@mysql:3306/oescanada
+            - name: MYSQL_POOL_SIZE
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: MYSQL_POOL_SIZE
+            - name: MYSQL_MAX_OVERFLOW
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: MYSQL_MAX_OVERFLOW
+            - name: MYSQL_POOL_RECYCLE_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: MYSQL_POOL_RECYCLE_SECONDS
+            - name: NEO4J_URI
+              value: bolt://neo4j:7687
+            - name: NEO4J_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: NEO4J_USER
+            - name: NEO4J_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: oescanada-secrets
+                  key: NEO4J_PASSWORD
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: oescanada-secrets
+                  key: ANTHROPIC_API_KEY
+            - name: CLAUDE_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: CLAUDE_MODEL
+            - name: OES_QUESTION_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: OES_QUESTION_BASE_URL
+            - name: CORS_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: CORS_ORIGINS
+            - name: REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: REDIS_URL
+            - name: CACHE_TTL_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: CACHE_TTL_SECONDS
+            - name: RATE_LIMIT_REQUESTS
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: RATE_LIMIT_REQUESTS
+            - name: RATE_LIMIT_WINDOW_SECONDS
+              valueFrom:
+                configMapKeyRef:
+                  name: oescanada-config
+                  key: RATE_LIMIT_WINDOW_SECONDS
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 40
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi

@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pymysql
+pydantic-settings
+email-validator
+python-dotenv
+httpx
+neo4j
+anthropic
+langgraph
+redis

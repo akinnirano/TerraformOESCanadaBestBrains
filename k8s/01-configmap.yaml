@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oescanada-config
+  namespace: oescanada
+data:
+  CLAUDE_MODEL: claude-3-5-sonnet-latest
+  OES_QUESTION_BASE_URL: https://applications.oes.com.ng/OESWebApp/
+  MYSQL_DATABASE: oescanada
+  MYSQL_USER: oes
+  NEO4J_USER: neo4j
+  CORS_ORIGINS: '["https://oescanada.example.com","http://localhost:5173"]'
+  MYSQL_POOL_SIZE: "10"
+  MYSQL_MAX_OVERFLOW: "20"
+  MYSQL_POOL_RECYCLE_SECONDS: "280"
+  REDIS_URL: redis://redis:6379/0
+  CACHE_TTL_SECONDS: "300"
+  RATE_LIMIT_REQUESTS: "120"
+  RATE_LIMIT_WINDOW_SECONDS: "60"
